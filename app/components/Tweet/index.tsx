@@ -20,7 +20,7 @@ import Avatar from '../ui/Avatar';
 import { getAuthorTier } from '@/app/lib/tiers';
 import { TIER_ICON_COMPONENTS } from '@/app/components/TierIcons';
 import { domToBlob } from 'modern-screenshot';
-import { Repeat2, Heart, Share2, MessageCircle, Loader2, Link2 } from 'lucide-react';
+import { Repeat2, Heart, Share2, MessageCircle, Loader2 } from 'lucide-react';
 import { renderTweetContent } from '@/app/lib/renderTweetContent';
 import VerifiedBadge, { isDanial } from '../ui/VerifiedBadge';
 import { toast } from '@/app/store/useToastStore';
@@ -247,6 +247,8 @@ export default function Tweet({ data, currentUserId, currentUserName }: TweetTyp
 
     let shareIcon: HTMLElement | null = null;
     let shareSpinner: HTMLElement | null = null;
+    let shareBtn: HTMLElement | null = null;
+    let moreMenu: HTMLElement | null = null;
 
     try {
       setIsSharing(true);
@@ -254,17 +256,33 @@ export default function Tweet({ data, currentUserId, currentUserName }: TweetTyp
 
       shareIcon = tweetRef.current.querySelector('[data-share-icon]') as HTMLElement | null;
       shareSpinner = tweetRef.current.querySelector('[data-share-spinner]') as HTMLElement | null;
+      shareBtn = shareIcon?.closest('button') as HTMLElement | null;
+      moreMenu = tweetRef.current.querySelector('[data-more-menu]') as HTMLElement | null;
+
+      if (moreMenu) {
+        moreMenu.style.display = 'none';
+      }
+
+      if (shareBtn) {
+        shareBtn.style.backgroundColor = 'transparent';
+      }
 
       if (shareIcon && shareSpinner) {
         shareSpinner.style.display = 'none';
         shareIcon.style.display = 'block';
+        shareIcon.style.color = '#8b98a5';
       }
 
       const restore = await inlineImages(tweetRef.current);
       const blob = await domToBlob(tweetRef.current, { scale: 2, backgroundColor: '#0b0f14' });
       restore();
 
-      if (shareIcon) shareIcon.style.display = '';
+      if (moreMenu) moreMenu.style.display = '';
+      if (shareBtn) shareBtn.style.backgroundColor = '';
+      if (shareIcon) {
+        shareIcon.style.display = '';
+        shareIcon.style.color = '';
+      }
       if (shareSpinner) shareSpinner.style.display = '';
 
       if (!blob) return;
@@ -296,21 +314,14 @@ export default function Tweet({ data, currentUserId, currentUserName }: TweetTyp
       console.error('Failed to capture tweet screenshot:', error);
       toast.error('Failed to capture screenshot');
     } finally {
-      if (shareIcon) shareIcon.style.display = '';
+      if (moreMenu) moreMenu.style.display = '';
+      if (shareBtn) shareBtn.style.backgroundColor = '';
+      if (shareIcon) {
+        shareIcon.style.display = '';
+        shareIcon.style.color = '';
+      }
       if (shareSpinner) shareSpinner.style.display = '';
       setIsSharing(false);
-    }
-  }
-
-  async function handleCopyLink(e: React.MouseEvent) {
-    e.preventDefault();
-    e.stopPropagation();
-    const tweetUrl = `${window.location.origin}/tweet/${tweetId}`;
-    try {
-      await navigator.clipboard.writeText(tweetUrl);
-      toast.success('Link copied to clipboard');
-    } catch {
-      toast.error('Failed to copy link');
     }
   }
 
@@ -342,7 +353,7 @@ export default function Tweet({ data, currentUserId, currentUserName }: TweetTyp
                 title={`${authorTier.name} (Level ${authorTier.minLevel})`}
               >
                 <AuthorTierIcon
-                  className="w-4 h-4 sm:w-4.5 sm:h-4.5 mb-1 transition-transform hover:scale-110"
+                  className="w-4 h-4 sm:w-4.5 sm:h-4.5 transition-transform hover:scale-110"
                   style={{ color: authorTier.color }}
                 />
               </span>
@@ -350,14 +361,14 @@ export default function Tweet({ data, currentUserId, currentUserName }: TweetTyp
             <div className="flex flex-wrap items-center gap-1.5 text-text-muted text-xs sm:text-sm truncate">
               <div className="truncate">@{author?.userName || 'user'}</div>
               {author.job && (
-                <div className="px-1.5 py-0.5 border border-text-subtle rounded-lg text-xs">
+                <div className="inline-flex items-center px-2 py-0.5 border border-text-subtle rounded-lg text-xs leading-tight">
                   {author.job}
                 </div>
               )}
             </div>
           </div>
         </div>
-        <div className="shrink-0">
+        <div data-more-menu className="shrink-0">
           {(currentUserId === data.authorId || isAdmin) && (
             <MoreTweetButton
               tweetId={data.id}
@@ -466,7 +477,7 @@ export default function Tweet({ data, currentUserId, currentUserName }: TweetTyp
                         title={`${retweetAuthorTier.name} (Level ${retweetAuthorTier.minLevel})`}
                       >
                         <RetweetAuthorTierIcon
-                          className="w-3.5 h-3.5 sm:w-4 sm:h-4 mb-0.5 transition-transform hover:scale-110"
+                          className="w-3.5 h-3.5 sm:w-4 sm:h-4 transition-transform hover:scale-110"
                           style={{ color: retweetAuthorTier.color }}
                         />
                       </span>
@@ -474,7 +485,7 @@ export default function Tweet({ data, currentUserId, currentUserName }: TweetTyp
                     <div className="flex flex-wrap items-center gap-1.5 text-text-muted text-xs sm:text-sm truncate">
                       <div className="truncate">@{data.retweetOf.author?.userName || 'user'}</div>
                       {data.retweetOf.author?.job && (
-                        <div className="px-1.5 py-0.5 border border-text-subtle rounded-lg text-xs">
+                        <div className="inline-flex items-center px-2 py-0.5 border border-text-subtle rounded-lg text-xs leading-tight">
                           {data.retweetOf.author?.job}
                         </div>
                       )}
@@ -567,32 +578,22 @@ export default function Tweet({ data, currentUserId, currentUserName }: TweetTyp
             {currentLikes}
           </div>
         </div>
-        <div className="flex items-center gap-0.5 text-text-muted">
-          <button
-            onClick={handleCopyLink}
-            type="button"
-            aria-label="Copy post link"
-            title="Copy link"
-            className="bg-transparent hover:bg-blue-500/10 p-1.5 border-0 rounded-full cursor-pointer text-text-muted hover:text-blue-500 transition-colors"
-          >
-            <Link2 className="w-4 sm:w-5 h-4 sm:h-5" />
-          </button>
+        <div className="group flex items-center gap-1 text-text-muted">
           <button
             onClick={handleShareScreenshot}
             type="button"
             disabled={isSharing}
             aria-label="Share tweet"
-            title="Share screenshot"
-            className="bg-transparent hover:bg-blue-500/10 p-1.5 border-0 rounded-full cursor-pointer disabled:opacity-50 text-text-muted hover:text-blue-500 transition-colors"
+            className="bg-transparent hover:bg-blue-500/10 p-1.5 border-0 rounded-full cursor-pointer disabled:opacity-50"
           >
             <Share2
               data-share-icon
-              className={`w-4 sm:w-5 h-4 sm:h-5 duration-150 ${isSharing ? 'hidden' : 'block'}`}
+              className={`w-4 sm:w-5 h-4 sm:h-5 text-text-muted group-hover:text-[#1d9bf0] duration-150 ${isSharing ? 'hidden' : 'block'}`}
             />
             {isSharing && (
               <Loader2
                 data-share-spinner
-                className="w-4 sm:w-5 h-4 sm:h-5 text-blue-500 animate-spin block"
+                className="w-4 sm:w-5 h-4 sm:h-5 text-[#1d9bf0] animate-spin block"
               />
             )}
           </button>

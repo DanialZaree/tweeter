@@ -4,8 +4,8 @@ import { AnimatePresence, motion } from 'motion/react';
 import { useToastStore, type ToastType } from '@/app/store/useToastStore';
 
 const VARIANT_CLASSES: Record<ToastType, string> = {
-  success: 'bg-primary text-white',
-  info: 'bg-primary text-white',
+  success: 'bg-[#1d9bf0] text-white',
+  info: 'bg-[#1d9bf0] text-white',
   error: 'bg-rose-600 text-white',
 };
 
@@ -17,7 +17,7 @@ export default function Toaster() {
     <div
       aria-live="polite"
       aria-atomic="true"
-      className="fixed bottom-20 sm:bottom-8 left-1/2 -translate-x-1/2 z-[100] flex flex-col items-center gap-2 w-max max-w-[calc(100vw-2rem)] pointer-events-none"
+      className="fixed top-16 left-1/2 -translate-x-1/2 z-[100] flex flex-col items-center gap-2 w-max max-w-[calc(100vw-2rem)] pointer-events-none"
     >
       <AnimatePresence initial={false}>
         {toasts.map((item) => (
@@ -25,9 +25,9 @@ export default function Toaster() {
             key={item.id}
             type="button"
             layout
-            initial={{ opacity: 0, y: 18, scale: 0.96 }}
+            initial={{ opacity: 0, y: -16, scale: 0.96 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 12, scale: 0.96 }}
+            exit={{ opacity: 0, y: -12, scale: 0.96 }}
             transition={{ type: 'spring', stiffness: 460, damping: 32 }}
             onClick={() => removeToast(item.id)}
             role={item.type === 'error' ? 'alert' : 'status'}
