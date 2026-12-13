@@ -11,7 +11,7 @@ export default async function Navbar() {
   const unread = await unreadCount();
 
   return (
-    <div className="top-0 z-10 sticky flex items-center justify-between bg-black/80 backdrop-blur-md py-3 px-4 sm:px-6 mb-4 border-white/10 border-b w-full">
+    <div className="top-0 z-40 sticky flex items-center justify-between bg-black/80 backdrop-blur-md py-3 px-4 sm:px-6 mb-4 border-white/10 border-b w-full">
       <Link
         href={'/'}
         className="group flex items-center gap-2.5 font-bold hover:text-blue-500 text-xl sm:text-2xl truncate tracking-tight transition-colors"
@@ -40,7 +40,7 @@ export default async function Navbar() {
 
 export function NavbarSkeleton() {
   return (
-    <div className="top-0 z-10 sticky flex items-center justify-between bg-black/80 backdrop-blur-md py-3 px-4 sm:px-6 mb-4 border-white/10 border-b w-full">
+    <div className="top-0 z-40 sticky flex items-center justify-between bg-black/80 backdrop-blur-md py-3 px-4 sm:px-6 mb-4 border-white/10 border-b w-full">
       <Link
         href={'/'}
         className="group flex items-center gap-2.5 font-bold hover:text-blue-500 text-xl sm:text-2xl truncate tracking-tight transition-colors"
