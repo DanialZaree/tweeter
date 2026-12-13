@@ -47,6 +47,9 @@ model User {
   image         String?
   coverImage    String?
   bio           String?
+  location      String?
+  website       String?
+  birthDate     DateTime?
   xp            Int       @default(0)
   level         Int       @default(0)
   createdAt     DateTime  @default(now()) @map("createdAt")

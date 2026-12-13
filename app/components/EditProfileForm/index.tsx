@@ -37,6 +37,35 @@ const schema = z.object({
     .refine((val) => !val || !/[<>]/.test(val), { message: 'Job cannot contain < or > characters' })
     .optional()
     .nullable(),
+  location: z
+    .string()
+    .trim()
+    .max(30, 'Location must be 30 characters or less')
+    .refine((val) => !val || !/[<>]/.test(val), {
+      message: 'Location cannot contain < or > characters',
+    })
+    .optional()
+    .nullable(),
+  website: z
+    .string()
+    .trim()
+    .max(100, 'Website must be 100 characters or less')
+    .refine(
+      (val) => {
+        if (!val) return true;
+        try {
+          const normalized = /^https?:\/\//i.test(val) ? val : `https://${val}`;
+          const parsed = new URL(normalized);
+          return parsed.protocol === 'http:' || parsed.protocol === 'https:';
+        } catch {
+          return false;
+        }
+      },
+      { message: 'Please enter a valid website URL' },
+    )
+    .optional()
+    .nullable(),
+  birthDate: z.string().optional().nullable(),
 });
 
 type FormData = z.infer<typeof schema>;
@@ -51,8 +80,18 @@ interface UserProfileData {
   userName?: string | null;
   bio?: string | null;
   job?: string | null;
+  location?: string | null;
+  website?: string | null;
+  birthDate?: Date | string | null;
   avatar?: string | null;
   coverImage?: string | null;
+}
+
+function formatDateForInput(date?: Date | string | null): string {
+  if (!date) return '';
+  const d = typeof date === 'string' ? new Date(date) : date;
+  if (Number.isNaN(d.getTime())) return '';
+  return d.toISOString().slice(0, 10);
 }
 
 export default function EditProfileForm({ initialUser }: { initialUser: UserProfileData }) {
@@ -63,6 +102,7 @@ export default function EditProfileForm({ initialUser }: { initialUser: UserProf
     handleSubmit,
     formState: { errors },
     watch,
+    setValue,
     setError: setFieldError,
   } = useForm<FormData>({
     resolver: zodResolver(schema),
@@ -71,6 +111,9 @@ export default function EditProfileForm({ initialUser }: { initialUser: UserProf
       userName: initialUser.userName || '',
       bio: initialUser.bio || '',
       job: initialUser.job || '',
+      location: initialUser.location || '',
+      website: initialUser.website || '',
+      birthDate: formatDateForInput(initialUser.birthDate),
     },
   });
 
@@ -78,6 +121,9 @@ export default function EditProfileForm({ initialUser }: { initialUser: UserProf
   const userName = watch('userName');
   const bio = watch('bio');
   const job = watch('job');
+  const location = watch('location');
+  const website = watch('website');
+  const birthDate = watch('birthDate');
   const [avatar, setAvatar] = useState(initialUser.avatar || '');
   const [coverImage, setCoverImage] = useState(initialUser.coverImage || '');
 
@@ -155,6 +201,9 @@ export default function EditProfileForm({ initialUser }: { initialUser: UserProf
         userName: data.userName,
         bio: data.bio || '',
         job: data.job || '',
+        location: data.location || '',
+        website: data.website || '',
+        birthDate: data.birthDate || '',
         avatar,
         coverImage,
       });
@@ -189,7 +238,7 @@ export default function EditProfileForm({ initialUser }: { initialUser: UserProf
       <div className="mx-auto border-white/10 sm:border-x w-full max-w-2xl min-h-screen">
         <EditProfileHeader isSubmitting={isSubmitting} isUploading={isUploading} />
 
-        <form onSubmit={handleSubmit(onSubmit)} className="space-y-6 p-4">
+        <form id="edit-profile-form" onSubmit={handleSubmit(onSubmit)} className="space-y-6 p-4">
           {error && (
             <div className="bg-red-500/10 p-3 border border-red-500/50 rounded-lg font-medium text-red-400 text-sm">
               {error}
@@ -222,7 +271,11 @@ export default function EditProfileForm({ initialUser }: { initialUser: UserProf
             errors={errors}
             nameLength={name?.length ?? 0}
             bioLength={bio?.length ?? 0}
+            locationLength={location?.length ?? 0}
+            websiteLength={website?.length ?? 0}
             jobLength={job?.length ?? 0}
+            birthDateValue={birthDate || ''}
+            onBirthDateChange={(val) => setValue('birthDate', val, { shouldDirty: true })}
           />
         </form>
       </div>

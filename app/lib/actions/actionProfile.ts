@@ -42,6 +42,32 @@ const schema = z.object({
     .refine((val) => !val || !/[<>]/.test(val), { message: 'Job cannot contain < or > characters' })
     .optional()
     .nullable(),
+  location: z
+    .string()
+    .trim()
+    .max(30, 'Location must be 30 characters or less')
+    .refine((val) => !val || !/[<>]/.test(val), {
+      message: 'Location cannot contain < or > characters',
+    })
+    .optional()
+    .nullable(),
+  website: z
+    .string()
+    .trim()
+    .max(100, 'Website must be 100 characters or less')
+    .url('Please enter a valid website URL')
+    .refine((url) => url.startsWith('http://') || url.startsWith('https://'), {
+      message: 'Website must start with http:// or https://',
+    })
+    .optional()
+    .nullable(),
+  birthDate: z
+    .date()
+    .refine((d) => d <= new Date() && d >= new Date('1900-01-01'), {
+      message: 'Please enter a valid birth date',
+    })
+    .optional()
+    .nullable(),
   avatar: optionalUrlSchema,
   coverImage: optionalUrlSchema,
 });
@@ -54,6 +80,9 @@ const safeUserSelect = {
   coverImage: true,
   bio: true,
   job: true,
+  location: true,
+  website: true,
+  birthDate: true,
   createdAt: true,
   xp: true,
   level: true,
@@ -90,6 +119,9 @@ export async function updateProfile(data: {
   userName: string;
   bio?: string;
   job?: string;
+  location?: string;
+  website?: string;
+  birthDate?: string;
   avatar?: string;
   coverImage?: string;
 }) {
@@ -109,10 +141,32 @@ export async function updateProfile(data: {
   const userName = data.userName.trim().toLowerCase();
   const bio = data.bio?.trim() || null;
   const job = data.job?.trim() || null;
+  const location = data.location?.trim() || null;
+  const rawWebsite = data.website?.trim() || '';
+  const website = rawWebsite
+    ? /^https?:\/\//i.test(rawWebsite)
+      ? rawWebsite
+      : `https://${rawWebsite}`
+    : null;
+  const rawBirthDate = data.birthDate?.trim() || '';
+  const parsedBirthDate = rawBirthDate ? new Date(`${rawBirthDate}T00:00:00.000Z`) : null;
+  if (parsedBirthDate && Number.isNaN(parsedBirthDate.getTime())) {
+    return { success: false, error: 'Invalid birth date' };
+  }
   const avatar = data.avatar?.trim() || null;
   const coverImage = data.coverImage?.trim() || null;
 
-  const validation = schema.safeParse({ name, userName, bio, job, avatar, coverImage });
+  const validation = schema.safeParse({
+    name,
+    userName,
+    bio,
+    job,
+    location,
+    website,
+    birthDate: parsedBirthDate,
+    avatar,
+    coverImage,
+  });
 
   if (!validation.success) {
     return { success: false, error: validation.error.issues[0]?.message };
@@ -170,6 +224,9 @@ export async function updateProfile(data: {
         userName: validation.data.userName,
         bio: validation.data.bio,
         job: validation.data.job,
+        location: validation.data.location ?? null,
+        website: validation.data.website ?? null,
+        birthDate: validation.data.birthDate ?? null,
         avatar: validation.data.avatar ?? null,
         coverImage: validation.data.coverImage ?? null,
       },

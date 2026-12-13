@@ -13,6 +13,7 @@ import { Tabs } from '@base-ui/react/tabs';
 import Follow from '@/app/components/Follow';
 import CoverImage from '../components/ui/CoverImage';
 import BannerMesh from '../components/ui/BannerMesh';
+import ProfileMetaRow from '../components/ui/ProfileMetaRow';
 import FollowStats from '../components/FollowStats';
 import ProfileStatusCard from '../components/ProfileStatusCard';
 import ProfileAvatarWithTier from '../components/ProfileAvatarWithTier';
@@ -201,7 +202,7 @@ export default async function UserProfilePage({ params }: UserProfileProps) {
             <div className="flex flex-wrap items-center gap-1.5 text-white/50 sm:text-[14px] text-xs">
               <span>@{user?.userName ?? 'janedoe'}</span>
               {user?.job && (
-                <span className="px-1.5 py-0.5 border border-text-subtle rounded-lg text-xs">
+                <span className="inline-flex items-center px-2 py-0.5 border border-text-subtle rounded-lg text-xs leading-tight">
                   {user.job}
                 </span>
               )}
@@ -217,6 +218,13 @@ export default async function UserProfilePage({ params }: UserProfileProps) {
           <p className="mt-3 text-white/90 sm:text-[15px] text-sm leading-relaxed">
             {user?.bio ?? 'User too busy to write a bio :('}
           </p>
+
+          <ProfileMetaRow
+            location={user?.location}
+            website={user?.website}
+            birthDate={user?.birthDate}
+            createdAt={user?.createdAt}
+          />
 
           <div className="flex flex-wrap gap-x-4 gap-y-1 mt-3 text-white/50 sm:text-[13px] text-xs">
             <span suppressHydrationWarning className="flex items-center gap-1">
