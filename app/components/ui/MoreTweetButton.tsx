@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { PenSquareIcon, MoreHorizontalIcon, Trash2Icon, Loader2 } from 'lucide-react';
 import { deleteTweet } from '@/app/lib/actions/tweet';
 import { useQueryClient } from '@tanstack/react-query';
+import { toast } from '@/app/store/useToastStore';
 import { Button } from '@/components/ui/button';
 import { ButtonGroup } from '@/components/ui/button-group';
 import {
@@ -29,10 +30,11 @@ export default function MoreTweetButton({ tweetId, onEdit }: MoreTweetButtonProp
     setIsDeleting(true);
     const result = await deleteTweet(tweetId);
     if (!result?.success) {
-      console.error(result?.error || 'Failed to delete tweet');
+      toast.error(result?.error || 'Failed to delete post');
       setIsDeleting(false);
     } else {
-      queryClint.invalidateQueries({ queryKey: ['tweets', 'infinite'] })
+      toast.success('Post deleted');
+      queryClint.invalidateQueries({ queryKey: ['tweets', 'infinite'] });
     }
   }
 

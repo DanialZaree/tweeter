@@ -8,6 +8,7 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { uploadImage } from '@/app/lib/actions/upload';
+import { toast } from '@/app/store/useToastStore';
 
 const schema = z.object({
   name: z
@@ -75,6 +76,8 @@ export default function EditProfileForm({ initialUser }: { initialUser: UserProf
 
   const name = watch('name');
   const userName = watch('userName');
+  const bio = watch('bio');
+  const job = watch('job');
   const [avatar, setAvatar] = useState(initialUser.avatar || '');
   const [coverImage, setCoverImage] = useState(initialUser.coverImage || '');
 
@@ -170,10 +173,13 @@ export default function EditProfileForm({ initialUser }: { initialUser: UserProf
         return;
       }
 
+      toast.success('Profile updated');
       router.push('/profile');
       router.refresh();
     } catch (err: any) {
-      setError(err.message || 'An unexpected error occurred');
+      const msg = err.message || 'An unexpected error occurred';
+      setError(msg);
+      toast.error(msg);
       setIsSubmitting(false);
     }
   };
@@ -192,6 +198,7 @@ export default function EditProfileForm({ initialUser }: { initialUser: UserProf
 
           <ProfileImageSection
             name={name}
+            userName={userName}
             avatar={avatar}
             coverImage={coverImage}
             bgGradient={bgGradient}
@@ -213,6 +220,9 @@ export default function EditProfileForm({ initialUser }: { initialUser: UserProf
             isUploading={isUploading}
             register={register}
             errors={errors}
+            nameLength={name?.length ?? 0}
+            bioLength={bio?.length ?? 0}
+            jobLength={job?.length ?? 0}
           />
         </form>
       </div>

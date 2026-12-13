@@ -1,8 +1,11 @@
 'use client';
 
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
+import Link from 'next/link';
+import { Info } from 'lucide-react';
 import { calculateXP, getLevelFromXP, getTier, getProgressStats, Tier } from '@/app/lib/tiers';
 import { TIER_ICON_COMPONENTS } from '../TierIcons';
+import TierRoadmapModal from '../TierRoadmapModal';
 
 interface ProfileStatusCardProps {
   level?: number;
@@ -21,6 +24,8 @@ export default function ProfileStatusCard({
   rank = 1,
   tier: propTier,
 }: ProfileStatusCardProps) {
+  const [showRoadmap, setShowRoadmap] = useState(false);
+
   const stats = useMemo(() => {
     const totalXP = propTotalXP ?? calculateXP(tweetsCount, likesCount);
     const level = propLevel ?? getLevelFromXP(totalXP);
@@ -53,7 +58,12 @@ export default function ProfileStatusCard({
       />
 
       <div className="flex items-center justify-between">
-        <div className="flex items-center gap-2 sm:gap-2.5">
+        <button
+          type="button"
+          onClick={() => setShowRoadmap(true)}
+          title="View Tiers & XP Roadmap"
+          className="group flex items-center gap-2 sm:gap-2.5 rounded-lg pr-2 -ml-1 pl-1 py-0.5 hover:bg-white/5 transition-colors cursor-pointer"
+        >
           <div
             className="w-7 h-7 sm:w-8 sm:h-8 rounded-full flex items-center justify-center shrink-0 transition-colors duration-300"
             style={{
@@ -71,16 +81,21 @@ export default function ProfileStatusCard({
           >
             {currentTier.name}
           </span>
-        </div>
+          <Info className="w-3.5 h-3.5 text-white/30 group-hover:text-white/70 transition-colors" />
+        </button>
 
-        <div className="px-2.5 py-0.5 sm:py-1 rounded-xl flex items-center justify-center bg-white/5 border border-white/5">
+        <Link
+          href="/#leaderboard"
+          title="View Leaderboard"
+          className="px-2.5 py-0.5 sm:py-1 rounded-xl flex items-center justify-center bg-white/5 hover:bg-white/10 border border-white/5 hover:border-white/15 transition-colors"
+        >
           <span
             className="font-extrabold text-xs sm:text-sm tracking-tight transition-colors duration-300"
             style={{ color: currentTier.color }}
           >
             #{rank}
           </span>
-        </div>
+        </Link>
       </div>
 
       <div className="mt-2.5 sm:mt-3">
@@ -140,6 +155,12 @@ export default function ProfileStatusCard({
           </span>
         </div>
       </div>
+      <TierRoadmapModal
+        isOpen={showRoadmap}
+        onClose={() => setShowRoadmap(false)}
+        currentLevel={stats.level}
+        currentXP={stats.totalXP}
+      />
     </div>
   );
 }

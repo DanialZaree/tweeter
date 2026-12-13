@@ -4,6 +4,7 @@ import Navbar, { NavbarSkeleton } from '../components/Navbar';
 import Frame from '../components/Frame';
 import InstallPrompt from '@/components/InstallPrompt';
 import HomeAuthActions, { HomeAuthActionsSkeleton } from '@/app/components/HomeAuthActions';
+import HomeLeaderboard, { HomeLeaderboardSkeleton } from '@/app/components/HomeLeaderboard';
 import Link from 'next/link';
 import {
   ArrowRight,
@@ -49,6 +50,11 @@ export default function Home() {
               <HomeAuthActions />
             </Suspense>
           </section>
+
+          {/* Leaderboard Section */}
+          <Suspense fallback={<HomeLeaderboardSkeleton />}>
+            <HomeLeaderboard />
+          </Suspense>
 
           {/* Site News / Announcements */}
           <section className="flex flex-col gap-4">

@@ -4,6 +4,7 @@ import { useTransition } from 'react';
 import Link from 'next/link';
 import { Mail } from 'lucide-react';
 import { followUser } from '@/app/lib/actions/actionFollow';
+import { toast } from '@/app/store/useToastStore';
 
 export default function Follow({
   userId,
@@ -19,9 +20,19 @@ export default function Follow({
   const followHandler = () => {
     startTransition(async () => {
       try {
-        await followUser(userId);
+        const result = await followUser(userId);
+        if (result?.error) {
+          toast.error(result.error);
+        } else if (result?.success) {
+          toast.success(
+            result.isFollowing
+              ? `Followed ${userName ? `@${userName}` : 'user'}`
+              : `Unfollowed ${userName ? `@${userName}` : 'user'}`,
+          );
+        }
       } catch (error) {
         console.error('Failed to update follow status:', error);
+        toast.error('Failed to update follow status');
       }
     });
   };

@@ -110,3 +110,112 @@ export async function attachAuthorLevels<T>(tweets: T[]): Promise<T[]> {
 export async function attachSingleTweetAuthorLevels<T>(tweet: T): Promise<T> {
   return tweet;
 }
+
+export interface LeaderboardEntry {
+  id: string;
+  name: string | null;
+  userName: string;
+  avatar: string | null;
+  xp: number;
+  level: number;
+  tweetsCount: number;
+  rank: number;
+  tier: Tier;
+}
+
+export interface LeaderboardData {
+  entries: LeaderboardEntry[];
+  currentUserEntry: LeaderboardEntry | null;
+  totalUsers: number;
+}
+
+/**
+ * Fetch top users by XP for the leaderboard, plus the current user's entry if logged in.
+ */
+export async function getLeaderboard(
+  limit: number = 10,
+  currentUserId?: string,
+): Promise<LeaderboardData> {
+  const [topUsers, totalUsers] = await Promise.all([
+    prisma.user.findMany({
+      where: { userName: { not: null } },
+      orderBy: [{ xp: 'desc' }, { createdAt: 'asc' }],
+      take: limit,
+      select: {
+        id: true,
+        name: true,
+        userName: true,
+        avatar: true,
+        xp: true,
+        level: true,
+        _count: { select: { tweets: true } },
+      },
+    }),
+    prisma.user.count({
+      where: { userName: { not: null } },
+    }),
+  ]);
+
+  const entries: LeaderboardEntry[] = topUsers.map((u, idx) => {
+    const level = u.level ?? getLevelFromXP(u.xp);
+    return {
+      id: u.id,
+      name: u.name,
+      userName: u.userName!,
+      avatar: u.avatar,
+      xp: u.xp,
+      level,
+      tweetsCount: u._count.tweets,
+      rank: idx + 1,
+      tier: getTier(level),
+    };
+  });
+
+  let currentUserEntry: LeaderboardEntry | null = null;
+
+  if (currentUserId) {
+    const inTop = entries.find((e) => e.id === currentUserId);
+    if (inTop) {
+      currentUserEntry = inTop;
+    } else {
+      const me = await prisma.user.findUnique({
+        where: { id: currentUserId },
+        select: {
+          id: true,
+          name: true,
+          userName: true,
+          avatar: true,
+          xp: true,
+          level: true,
+          _count: { select: { tweets: true } },
+        },
+      });
+      if (me && me.userName) {
+        const higherUsers = await prisma.user.count({
+          where: {
+            userName: { not: null },
+            xp: { gt: me.xp },
+          },
+        });
+        const level = me.level ?? getLevelFromXP(me.xp);
+        currentUserEntry = {
+          id: me.id,
+          name: me.name,
+          userName: me.userName,
+          avatar: me.avatar,
+          xp: me.xp,
+          level,
+          tweetsCount: me._count.tweets,
+          rank: higherUsers + 1,
+          tier: getTier(level),
+        };
+      }
+    }
+  }
+
+  return {
+    entries,
+    currentUserEntry,
+    totalUsers,
+  };
+}

@@ -12,6 +12,7 @@ import { Calendar } from 'lucide-react';
 import { Tabs } from '@base-ui/react/tabs';
 import Follow from '@/app/components/Follow';
 import CoverImage from '../components/ui/CoverImage';
+import BannerMesh from '../components/ui/BannerMesh';
 import FollowStats from '../components/FollowStats';
 import ProfileStatusCard from '../components/ProfileStatusCard';
 import ProfileAvatarWithTier from '../components/ProfileAvatarWithTier';
@@ -161,12 +162,12 @@ export default async function UserProfilePage({ params }: UserProfileProps) {
         </div>
 
         {/* Banner */}
-        <div
-          className={`relative w-full h-36 sm:h-48 bg-cover bg-center  ${
-            !user?.coverImage ? `bg-linear-to-br ${bgGradient}` : ''
-          }`}
-        >
-          {user?.coverImage && <CoverImage src={user.coverImage} alt="Cover Image" />}
+        <div className="relative w-full h-36 sm:h-48 bg-cover bg-center">
+          {user?.coverImage ? (
+            <CoverImage src={user.coverImage} alt="Cover Image" />
+          ) : (
+            <BannerMesh seed={user?.name || user?.userName} />
+          )}
 
           {/* Avatar wrapper */}
           <div className="-bottom-10 sm:-bottom-12 left-4 sm:left-4 z-10 absolute">

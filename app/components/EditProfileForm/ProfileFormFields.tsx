@@ -10,6 +10,9 @@ interface ProfileFormFieldsProps {
   isUploading: boolean;
   register: UseFormRegister<any>;
   errors: FieldErrors<any>;
+  nameLength?: number;
+  bioLength?: number;
+  jobLength?: number;
 }
 
 export default function ProfileFormFields({
@@ -17,73 +20,109 @@ export default function ProfileFormFields({
   isUploading,
   register,
   errors,
+  nameLength = 0,
+  bioLength = 0,
+  jobLength = 0,
 }: ProfileFormFieldsProps) {
   return (
     <>
-      <Field.Root className="flex flex-col gap-1">
-        <Field.Label className="block font-medium text-white/70 text-xs sm:text-sm">
-          Name <span className="text-red-400">*</span>
-        </Field.Label>
+      <Field.Root className="flex flex-col gap-1.5">
+        <div className="flex items-center justify-between">
+          <Field.Label className="block font-medium text-white/75 text-xs sm:text-sm">
+            Name <span className="text-rose-400">*</span>
+          </Field.Label>
+          <span
+            className={`text-[11px] ${nameLength > 30 ? 'text-rose-400' : 'text-text-subtle'}`}
+          >
+            {nameLength}/30
+          </span>
+        </div>
         <Field.Control
           {...register('name')}
           name="name"
+          maxLength={30}
           placeholder="Your display name"
-          className={`w-full bg-black/50 px-3.5 py-2.5 border ${errors.name ? 'border-red-500' : 'border-white/20 focus:border-sky-500'} rounded-lg text-sm focus:outline-none transition-colors`}
+          className={`w-full bg-card/80 px-3.5 py-2.5 border ${
+            errors.name ? 'border-rose-500' : 'border-white/10 focus:border-primary'
+          } rounded-xl text-sm text-white placeholder:text-text-subtle focus:outline-none transition-colors`}
         />
         {errors.name && (
-          <p className="mt-1 text-red-500 text-xs">{errors.name.message as string}</p>
+          <p className="text-rose-400 text-xs">{errors.name.message as string}</p>
         )}
       </Field.Root>
 
-      <Field.Root className="flex flex-col gap-1">
-        <Field.Label className="block font-medium text-white/70 text-xs sm:text-sm">
-          Username <span className="text-red-400">*</span>
+      <Field.Root className="flex flex-col gap-1.5">
+        <Field.Label className="block font-medium text-white/75 text-xs sm:text-sm">
+          Username <span className="text-rose-400">*</span>
         </Field.Label>
         <div className="relative">
-          <span className="top-2.5 left-3.5 absolute text-white/40 text-sm">@</span>
+          <span className="top-2.5 left-3.5 absolute text-text-muted text-sm">@</span>
           <Field.Control
             {...register('userName')}
             name="userName"
+            maxLength={20}
             placeholder="username"
-            className={`w-full bg-black/50 pr-3.5 pl-8 py-2.5 border ${errors.userName ? 'border-red-500' : 'border-white/20 focus:border-sky-500'} rounded-lg text-sm focus:outline-none transition-colors`}
+            className={`w-full bg-card/80 pr-3.5 pl-8 py-2.5 border ${
+              errors.userName ? 'border-rose-500' : 'border-white/10 focus:border-primary'
+            } rounded-xl text-sm text-white placeholder:text-text-subtle focus:outline-none transition-colors`}
           />
         </div>
         {errors.userName && (
-          <p className="mt-1 text-red-500 text-xs">{errors.userName.message as string}</p>
+          <p className="text-rose-400 text-xs">{errors.userName.message as string}</p>
         )}
       </Field.Root>
 
-      <Field.Root className="flex flex-col gap-1">
-        <Field.Label className="block font-medium text-white/70 text-xs sm:text-sm">
-          Bio
-        </Field.Label>
+      <Field.Root className="flex flex-col gap-1.5">
+        <div className="flex items-center justify-between">
+          <Field.Label className="block font-medium text-white/75 text-xs sm:text-sm">
+            Bio
+          </Field.Label>
+          <span
+            className={`text-[11px] ${bioLength > 200 ? 'text-rose-400' : 'text-text-subtle'}`}
+          >
+            {bioLength}/200
+          </span>
+        </div>
         <Field.Control
           render={<textarea rows={3} />}
           {...register('bio')}
           name="bio"
+          maxLength={200}
           placeholder="Tell the world about yourself..."
-          className={`w-full bg-black/50 px-3.5 py-2.5 border ${errors.bio ? 'border-red-500' : 'border-white/20 focus:border-sky-500'} rounded-lg text-sm focus:outline-none transition-colors resize-none`}
+          className={`w-full bg-card/80 px-3.5 py-2.5 border ${
+            errors.bio ? 'border-rose-500' : 'border-white/10 focus:border-primary'
+          } rounded-xl text-sm text-white placeholder:text-text-subtle focus:outline-none transition-colors resize-none`}
         />
-        {errors.bio && <p className="mt-1 text-red-500 text-xs">{errors.bio.message as string}</p>}
+        {errors.bio && <p className="text-rose-400 text-xs">{errors.bio.message as string}</p>}
       </Field.Root>
 
-      <Field.Root className="flex flex-col gap-1">
-        <Field.Label className="block font-medium text-white/70 text-xs sm:text-sm">
-          Occupation / Job
-        </Field.Label>
+      <Field.Root className="flex flex-col gap-1.5">
+        <div className="flex items-center justify-between">
+          <Field.Label className="block font-medium text-white/75 text-xs sm:text-sm">
+            Occupation / Job
+          </Field.Label>
+          <span
+            className={`text-[11px] ${jobLength > 15 ? 'text-rose-400' : 'text-text-subtle'}`}
+          >
+            {jobLength}/15
+          </span>
+        </div>
         <Field.Control
           {...register('job')}
           name="job"
-          placeholder="Developer, Designer, Writer..."
-          className={`w-full bg-black/50 px-3.5 py-2.5 border ${errors.job ? 'border-red-500' : 'border-white/20 focus:border-sky-500'} rounded-lg text-sm focus:outline-none transition-colors`}
+          maxLength={15}
+          placeholder="Developer, Designer..."
+          className={`w-full bg-card/80 px-3.5 py-2.5 border ${
+            errors.job ? 'border-rose-500' : 'border-white/10 focus:border-primary'
+          } rounded-xl text-sm text-white placeholder:text-text-subtle focus:outline-none transition-colors`}
         />
-        {errors.job && <p className="mt-1 text-red-500 text-xs">{errors.job.message as string}</p>}
+        {errors.job && <p className="text-rose-400 text-xs">{errors.job.message as string}</p>}
       </Field.Root>
 
       <div className="flex justify-end items-center gap-3 pt-4 border-white/10 border-t">
         <Link
           href="/profile"
-          className="hover:bg-white/10 px-5 py-2 border border-white/20 rounded-full font-bold text-center text-sm transition-colors"
+          className="hover:bg-white/10 px-5 py-2 border border-white/15 rounded-full font-bold text-center text-sm transition-colors"
         >
           Cancel
         </Link>

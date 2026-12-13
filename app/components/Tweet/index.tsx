@@ -20,9 +20,10 @@ import Avatar from '../ui/Avatar';
 import { getAuthorTier } from '@/app/lib/tiers';
 import { TIER_ICON_COMPONENTS } from '@/app/components/TierIcons';
 import { domToBlob } from 'modern-screenshot';
-import { Repeat2, Heart, Share2, MessageCircle, Loader2 } from 'lucide-react';
+import { Repeat2, Heart, Share2, MessageCircle, Loader2, Link2 } from 'lucide-react';
 import { renderTweetContent } from '@/app/lib/renderTweetContent';
 import VerifiedBadge, { isDanial } from '../ui/VerifiedBadge';
+import { toast } from '@/app/store/useToastStore';
 
 const schema = z.object({
   tweet: z.string().trim().min(1, 'Tweet is required').max(500, 'Max character is 500'),
@@ -186,8 +187,9 @@ export default function Tweet({ data, currentUserId, currentUserName }: TweetTyp
     const result = await editTweet(id, data.tweet);
     if (result?.success) {
       setIsEditing(false);
+      toast.success('Post updated');
     } else {
-      console.error(result?.error);
+      toast.error(result?.error || 'Failed to update post');
     }
   }
 
@@ -206,8 +208,8 @@ export default function Tweet({ data, currentUserId, currentUserName }: TweetTyp
     const result = await toggleTweetLike(id);
 
     if (!result?.success) {
-      console.log('error like');
       revertToggleLike(id, previousLiked, previousCount);
+      toast.error(result?.error || 'Sign in to like posts');
     }
   }
 
@@ -289,12 +291,26 @@ export default function Tweet({ data, currentUserId, currentUserName }: TweetTyp
       link.href = URL.createObjectURL(blob);
       link.click();
       URL.revokeObjectURL(link.href);
+      toast.success('Screenshot downloaded');
     } catch (error) {
       console.error('Failed to capture tweet screenshot:', error);
+      toast.error('Failed to capture screenshot');
     } finally {
       if (shareIcon) shareIcon.style.display = '';
       if (shareSpinner) shareSpinner.style.display = '';
       setIsSharing(false);
+    }
+  }
+
+  async function handleCopyLink(e: React.MouseEvent) {
+    e.preventDefault();
+    e.stopPropagation();
+    const tweetUrl = `${window.location.origin}/tweet/${tweetId}`;
+    try {
+      await navigator.clipboard.writeText(tweetUrl);
+      toast.success('Link copied to clipboard');
+    } catch {
+      toast.error('Failed to copy link');
     }
   }
 
@@ -551,17 +567,27 @@ export default function Tweet({ data, currentUserId, currentUserName }: TweetTyp
             {currentLikes}
           </div>
         </div>
-        <div className="group flex items-center gap-1 text-text-muted">
+        <div className="flex items-center gap-0.5 text-text-muted">
+          <button
+            onClick={handleCopyLink}
+            type="button"
+            aria-label="Copy post link"
+            title="Copy link"
+            className="bg-transparent hover:bg-blue-500/10 p-1.5 border-0 rounded-full cursor-pointer text-text-muted hover:text-blue-500 transition-colors"
+          >
+            <Link2 className="w-4 sm:w-5 h-4 sm:h-5" />
+          </button>
           <button
             onClick={handleShareScreenshot}
             type="button"
             disabled={isSharing}
             aria-label="Share tweet"
-            className="bg-transparent hover:bg-blue-500/10 p-1.5 border-0 rounded-full cursor-pointer disabled:opacity-50"
+            title="Share screenshot"
+            className="bg-transparent hover:bg-blue-500/10 p-1.5 border-0 rounded-full cursor-pointer disabled:opacity-50 text-text-muted hover:text-blue-500 transition-colors"
           >
             <Share2
               data-share-icon
-              className={`w-4 sm:w-5 h-4 sm:h-5 text-text-muted group-hover:text-blue-500 duration-150 ${isSharing ? 'hidden' : 'block'}`}
+              className={`w-4 sm:w-5 h-4 sm:h-5 duration-150 ${isSharing ? 'hidden' : 'block'}`}
             />
             {isSharing && (
               <Loader2

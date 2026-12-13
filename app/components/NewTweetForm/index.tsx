@@ -16,6 +16,7 @@ import { useFileUpload } from '@/hooks/use-file-upload';
 import { uploadImage, deleteImage } from '@/app/lib/actions/upload';
 
 import { useRouter } from 'next/navigation';
+import { toast } from '@/app/store/useToastStore';
 
 const schema = z.object({
   tweet: z.string().trim().min(1, 'Tweet is required').max(500, 'Max character is 500'),
@@ -104,6 +105,7 @@ export default function NewTweetForm({
         updateChar(0);
         queryClient.invalidateQueries({ queryKey: ['tweets', 'infinite'] });
         router.refresh();
+        toast.success(parentId ? 'Reply posted' : retweetOfId ? 'Reposted' : 'Post published');
         if (onSuccess) {
           onSuccess();
         } else if (!parentId) {
@@ -111,7 +113,9 @@ export default function NewTweetForm({
         }
       } else {
         console.error(result.error);
-        setUploadError(result.error || 'Failed to create tweet');
+        const msg = result.error || 'Failed to create post';
+        setUploadError(msg);
+        toast.error(msg);
         if (mediaUrl) {
           await deleteImage(mediaUrl);
         }

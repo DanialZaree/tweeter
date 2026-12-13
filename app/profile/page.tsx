@@ -11,6 +11,7 @@ import { Tabs } from '@base-ui/react/tabs';
 import { auth } from '../auth';
 
 import CoverImage from '../components/ui/CoverImage';
+import BannerMesh from '../components/ui/BannerMesh';
 import FollowStats from '../components/FollowStats';
 import ProfileAvatarWithTier from '../components/ProfileAvatarWithTier';
 import ProfileStatusCard from '../components/ProfileStatusCard';
@@ -96,12 +97,12 @@ export default async function Profile() {
         </div>
 
         {/* Banner */}
-        <div
-          className={`relative w-full h-36 sm:h-48 bg-cover bg-center  ${
-            !user?.coverImage ? `bg-linear-to-br ${bgGradient}` : ''
-          }`}
-        >
-          {user?.coverImage && <CoverImage src={user.coverImage} alt="Cover Image" />}
+        <div className="relative w-full h-36 sm:h-48 bg-cover bg-center">
+          {user?.coverImage ? (
+            <CoverImage src={user.coverImage} alt="Cover Image" />
+          ) : (
+            <BannerMesh seed={user?.name || user?.userName} />
+          )}
           {/* Avatar wrapper */}
           <div className="-bottom-10 sm:-bottom-12 left-4 sm:left-4 z-10 absolute">
             {/* Black background for the prominent outline offset gap */}

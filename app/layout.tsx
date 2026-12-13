@@ -6,6 +6,7 @@ import { Analytics } from '@vercel/analytics/next';
 import { SpeedInsights } from '@vercel/speed-insights/next';
 import { JellyTabs } from '@/components/ui/jelly-tabs';
 import ImageModal from '@/app/components/ui/ImageModal';
+import Toaster from '@/app/components/ui/Toaster';
 import Providers from './Providers';
 
 const myFont = localFont({
@@ -93,6 +94,7 @@ export default function RootLayout({
         <SpeedInsights />
         <JellyTabs />
         <ImageModal />
+        <Toaster />
       </body>
     </html>
   );
