@@ -4,31 +4,24 @@ import HomeLeaderboardClient from './HomeLeaderboardClient';
 
 export function HomeLeaderboardSkeleton() {
   return (
-    <section className="flex flex-col gap-4">
-      <div className="flex items-center justify-between">
-        <div className="h-7 w-36 rounded-lg bg-white/10 animate-pulse" />
-        <div className="h-8 w-24 rounded-full bg-white/10 animate-pulse" />
-      </div>
-      <div className="grid grid-cols-3 gap-2 sm:gap-3">
-        {[0, 1, 2].map((i) => (
-          <div
-            key={i}
-            className="h-44 rounded-2xl bg-card border border-white/10 animate-pulse"
-          />
-        ))}
-      </div>
-      <div className="bg-card border border-white/10 rounded-2xl divide-y divide-white/5 overflow-hidden">
-        {[0, 1, 2, 3].map((i) => (
-          <div key={i} className="h-14 px-4 flex items-center gap-3 animate-pulse">
-            <div className="w-6 h-4 rounded bg-white/10" />
-            <div className="w-9 h-9 rounded-full bg-white/10" />
-            <div className="flex-1 space-y-1.5">
-              <div className="w-28 h-3.5 rounded bg-white/10" />
-              <div className="w-20 h-3 rounded bg-white/5" />
-            </div>
-            <div className="w-14 h-4 rounded bg-white/10" />
+    <section className="flex flex-col gap-3">
+      <div className="rounded-3xl bg-[#0d1117] border border-white/10 overflow-hidden">
+        <div className="px-4 pt-4">
+          <div className="flex items-center justify-between mb-6">
+            <div className="h-5 w-28 rounded bg-white/10 animate-pulse" />
+            <div className="h-7 w-24 rounded-full bg-white/10 animate-pulse" />
           </div>
-        ))}
+          <div className="flex items-end justify-center gap-3 max-w-md mx-auto">
+            <div className="flex-1 h-24 rounded-t-2xl bg-white/10 animate-pulse" />
+            <div className="flex-1 h-32 rounded-t-2xl bg-white/15 animate-pulse" />
+            <div className="flex-1 h-20 rounded-t-2xl bg-white/10 animate-pulse" />
+          </div>
+        </div>
+        <div className="bg-[#090c11] border-t border-white/10 px-4 py-4 flex flex-col gap-2.5">
+          {[0, 1, 2].map((i) => (
+            <div key={i} className="h-14 rounded-2xl bg-white/[0.04] animate-pulse" />
+          ))}
+        </div>
       </div>
     </section>
   );

@@ -1,9 +1,9 @@
 'use client';
 
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
-import { X, Sparkles, MessageSquarePlus, Heart } from 'lucide-react';
-import { TIERS, getXPForLevel } from '@/app/lib/tiers';
+import { X, Check, Lock } from 'lucide-react';
+import { TIERS, getTier, getXPForLevel, type Tier } from '@/app/lib/tiers';
 import { TIER_ICON_COMPONENTS } from '../TierIcons';
 
 interface TierRoadmapModalProps {
@@ -19,6 +19,15 @@ export default function TierRoadmapModal({
   currentLevel,
   currentXP,
 }: TierRoadmapModalProps) {
+  const userTier = currentLevel !== undefined ? getTier(currentLevel) : TIERS[0];
+  const [selectedTier, setSelectedTier] = useState<Tier>(userTier);
+
+  useEffect(() => {
+    if (isOpen) {
+      setSelectedTier(currentLevel !== undefined ? getTier(currentLevel) : TIERS[0]);
+    }
+  }, [isOpen, currentLevel]);
+
   useEffect(() => {
     if (!isOpen) return;
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -32,6 +41,22 @@ export default function TierRoadmapModal({
     };
   }, [isOpen, onClose]);
 
+  const SelectedIcon =
+    TIER_ICON_COMPONENTS[selectedTier.iconType] || TIER_ICON_COMPONENTS['chess-queen'];
+  const selectedMinXP = getXPForLevel(selectedTier.minLevel);
+  const selectedLevelRange =
+    selectedTier.minLevel === selectedTier.maxLevel
+      ? `Lvl ${selectedTier.minLevel}`
+      : `Lvl ${selectedTier.minLevel}–${selectedTier.maxLevel}`;
+
+  const isSelectedCurrent =
+    currentLevel !== undefined &&
+    currentLevel >= selectedTier.minLevel &&
+    currentLevel <= selectedTier.maxLevel;
+  const isSelectedUnlocked = currentLevel !== undefined && currentLevel >= selectedTier.minLevel;
+  const xpNeeded =
+    currentXP !== undefined ? Math.max(0, selectedMinXP - currentXP) : selectedMinXP;
+
   return (
     <AnimatePresence>
       {isOpen && (
@@ -39,146 +64,174 @@ export default function TierRoadmapModal({
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          transition={{ duration: 0.16 }}
+          transition={{ duration: 0.14 }}
           onClick={onClose}
-          className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/75 backdrop-blur-sm"
+          className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/80 backdrop-blur-xs"
         >
           <motion.div
-            initial={{ opacity: 0, scale: 0.96, y: 12 }}
+            initial={{ opacity: 0, scale: 0.97, y: 8 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.96, y: 10 }}
-            transition={{ type: 'spring', stiffness: 400, damping: 32 }}
+            exit={{ opacity: 0, scale: 0.97, y: 6 }}
+            transition={{ duration: 0.16, ease: 'easeOut' }}
             onClick={(e) => e.stopPropagation()}
             role="dialog"
             aria-modal="true"
             aria-labelledby="tier-roadmap-title"
-            className="w-full max-w-md max-h-[85vh] flex flex-col rounded-2xl bg-card border border-white/10 shadow-2xl overflow-hidden"
+            className="w-full max-w-lg rounded-2xl bg-[#0d1117] border border-white/10 shadow-2xl overflow-hidden"
           >
-            {/* Header */}
-            <div className="flex items-center justify-between px-4 sm:px-5 py-3.5 border-b border-white/10 shrink-0">
-              <div className="flex items-center gap-2">
-                <Sparkles className="w-4 h-4 text-amber-400" />
-                <h3 id="tier-roadmap-title" className="text-base font-bold text-white">
-                  Tiers & XP Roadmap
+            {/* Top Bar */}
+            <div className="flex items-center justify-between px-5 py-3.5 border-b border-white/[0.08]">
+              <div className="flex items-baseline gap-2.5">
+                <h3 id="tier-roadmap-title" className="text-[15px] font-bold text-white tracking-tight">
+                  Rank Tiers
                 </h3>
+                {currentLevel !== undefined && (
+                  <span className="text-xs text-text-muted tabular-nums">
+                    Lvl {currentLevel}
+                    {currentXP !== undefined ? ` · ${currentXP.toLocaleString()} XP` : ''}
+                  </span>
+                )}
               </div>
               <button
                 type="button"
                 onClick={onClose}
                 aria-label="Close modal"
-                className="p-1.5 rounded-full text-text-muted hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
+                className="p-1.5 -mr-1.5 rounded-full text-text-muted hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
-            {/* How XP Works */}
-            <div className="px-4 sm:px-5 py-3 bg-white/[0.02] border-b border-white/10 shrink-0">
-              <div className="grid grid-cols-2 gap-2">
-                <div className="flex items-center gap-2 rounded-xl bg-white/[0.03] border border-white/5 px-3 py-2">
-                  <MessageSquarePlus className="w-4 h-4 text-sky-400 shrink-0" />
-                  <div className="flex flex-col leading-tight">
-                    <span className="text-xs font-bold text-white">+10 XP</span>
-                    <span className="text-[11px] text-text-muted">Per post</span>
+            {/* Selected Tier Inspector */}
+            <div className="relative px-5 py-4 border-b border-white/[0.08] bg-white/[0.015]">
+              <div
+                className="pointer-events-none absolute left-0 top-0 bottom-0 w-1 transition-colors duration-200"
+                style={{ backgroundColor: selectedTier.color }}
+              />
+              <div className="flex items-center justify-between gap-4">
+                <div className="flex items-center gap-3.5 min-w-0">
+                  <div
+                    className="w-11 h-11 rounded-xl flex items-center justify-center shrink-0 transition-colors duration-200"
+                    style={{ backgroundColor: `${selectedTier.color}18` }}
+                  >
+                    <SelectedIcon
+                      className="w-6 h-6 transition-colors duration-200"
+                      style={{ color: selectedTier.color }}
+                    />
+                  </div>
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-2">
+                      <span
+                        className="text-base font-bold tracking-tight transition-colors duration-200"
+                        style={{ color: selectedTier.color }}
+                      >
+                        {selectedTier.name}
+                      </span>
+                      <span className="text-xs text-text-muted tabular-nums">
+                        {selectedLevelRange}
+                      </span>
+                    </div>
+                    <p className="text-xs text-text-muted mt-0.5 tabular-nums">
+                      {currentLevel === undefined ? (
+                        <>Requires {selectedMinXP.toLocaleString()} XP</>
+                      ) : isSelectedCurrent ? (
+                        <span className="text-white/80">Your current rank</span>
+                      ) : isSelectedUnlocked ? (
+                        <span className="inline-flex items-center gap-1 text-emerald-400">
+                          <Check className="w-3 h-3" />
+                          Unlocked at {selectedMinXP.toLocaleString()} XP
+                        </span>
+                      ) : (
+                        <span className="inline-flex items-center gap-1">
+                          <Lock className="w-3 h-3 text-text-subtle" />
+                          {xpNeeded.toLocaleString()} XP away ({selectedMinXP.toLocaleString()} XP
+                          total)
+                        </span>
+                      )}
+                    </p>
                   </div>
                 </div>
-                <div className="flex items-center gap-2 rounded-xl bg-white/[0.03] border border-white/5 px-3 py-2">
-                  <Heart className="w-4 h-4 text-rose-400 shrink-0" />
-                  <div className="flex flex-col leading-tight">
-                    <span className="text-xs font-bold text-white">+5 XP</span>
-                    <span className="text-[11px] text-text-muted">Per like received</span>
+
+                <div className="text-right shrink-0">
+                  <div className="text-sm font-bold text-white tabular-nums">
+                    {selectedMinXP.toLocaleString()}
+                  </div>
+                  <div className="text-[10px] uppercase tracking-wider text-text-subtle font-semibold">
+                    Min XP
                   </div>
                 </div>
               </div>
-              {currentLevel !== undefined && (
-                <p className="text-[11px] text-text-muted mt-2 text-center">
-                  Your progress:{' '}
-                  <span className="text-white font-semibold">Level {currentLevel}</span>
-                  {currentXP !== undefined && (
-                    <>
-                      {' '}
-                      &middot; <span className="text-white font-semibold">{currentXP} XP</span>
-                    </>
-                  )}
-                </p>
-              )}
             </div>
 
-            {/* Tiers List */}
-            <div className="overflow-y-auto p-3 sm:p-4 flex flex-col gap-2">
+            {/* Compact 2x5 / 5x2 Tier Grid — all 10 tiers visible without scrolling */}
+            <div className="p-4 grid grid-cols-2 sm:grid-cols-5 gap-2">
               {TIERS.map((tier) => {
                 const Icon =
                   TIER_ICON_COMPONENTS[tier.iconType] || TIER_ICON_COMPONENTS['chess-queen'];
+                const isSelected = selectedTier.name === tier.name;
                 const isCurrent =
                   currentLevel !== undefined &&
                   currentLevel >= tier.minLevel &&
                   currentLevel <= tier.maxLevel;
                 const isUnlocked = currentLevel !== undefined && currentLevel >= tier.minLevel;
-                const minXP = getXPForLevel(tier.minLevel);
-                const levelRange =
-                  tier.minLevel === tier.maxLevel
-                    ? `Level ${tier.minLevel}`
-                    : `Levels ${tier.minLevel}–${tier.maxLevel}`;
 
                 return (
-                  <div
+                  <button
                     key={tier.name}
-                    className={`flex items-center justify-between gap-3 px-3 py-2.5 rounded-xl border transition-colors ${
-                      isCurrent
+                    type="button"
+                    onClick={() => setSelectedTier(tier)}
+                    className={`group relative flex sm:flex-col items-center sm:justify-center gap-2.5 sm:gap-1.5 px-2.5 py-2 sm:py-3 rounded-xl border text-left sm:text-center transition-all cursor-pointer ${
+                      isSelected
                         ? 'bg-white/[0.06]'
-                        : 'bg-white/[0.02] border-white/5'
+                        : 'bg-transparent border-white/[0.06] hover:bg-white/[0.03] hover:border-white/15'
                     }`}
                     style={
-                      isCurrent
+                      isSelected
                         ? {
-                            borderColor: `${tier.color}66`,
+                            borderColor: `${tier.color}88`,
                           }
                         : undefined
                     }
                   >
-                    <div className="flex items-center gap-3 min-w-0">
-                      <div
-                        className="w-9 h-9 rounded-full flex items-center justify-center shrink-0"
-                        style={{ backgroundColor: `${tier.color}18` }}
-                      >
-                        <Icon className="w-4.5 h-4.5" style={{ color: tier.color }} />
-                      </div>
-                      <div className="flex flex-col min-w-0">
-                        <div className="flex items-center gap-2">
-                          <span
-                            className="text-sm font-bold tracking-tight truncate"
-                            style={{ color: tier.color }}
-                          >
-                            {tier.name}
-                          </span>
-                          {isCurrent && (
-                            <span
-                              className="text-[10px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded-md"
-                              style={{
-                                backgroundColor: `${tier.color}22`,
-                                color: tier.color,
-                              }}
-                            >
-                              Current
-                            </span>
-                          )}
-                        </div>
-                        <span className="text-xs text-text-muted">{levelRange}</span>
-                      </div>
-                    </div>
-
-                    <div className="text-right shrink-0">
+                    {isCurrent && (
                       <span
-                        className={`text-xs font-semibold ${
-                          isUnlocked ? 'text-white' : 'text-text-muted'
-                        }`}
+                        className="absolute top-1.5 right-1.5 w-1.5 h-1.5 rounded-full"
+                        style={{ backgroundColor: tier.color }}
+                        title="Current rank"
+                      />
+                    )}
+                    <Icon
+                      className={`w-5 h-5 shrink-0 transition-transform group-hover:scale-110 ${
+                        !isUnlocked && currentLevel !== undefined ? 'opacity-65' : ''
+                      }`}
+                      style={{ color: tier.color }}
+                    />
+                    <div className="min-w-0">
+                      <div
+                        className="text-xs font-semibold truncate leading-tight"
+                        style={{ color: isSelected || isCurrent ? tier.color : '#e2e8f0' }}
                       >
-                        {minXP.toLocaleString()} XP
-                      </span>
+                        {tier.name}
+                      </div>
+                      <div className="text-[10px] text-text-subtle tabular-nums mt-0.5">
+                        {tier.minLevel === tier.maxLevel
+                          ? `L${tier.minLevel}`
+                          : `L${tier.minLevel}–${tier.maxLevel}`}
+                      </div>
                     </div>
-                  </div>
+                  </button>
                 );
               })}
+            </div>
+
+            {/* Quiet XP Rules Footer */}
+            <div className="px-5 py-3 border-t border-white/[0.08] bg-black/30 flex flex-wrap items-center justify-between gap-2 text-[11px] text-text-muted">
+              <span>
+                Post <strong className="text-white/85 font-semibold">+10 XP</strong>
+                <span className="mx-2 text-white/20">·</span>
+                Like received <strong className="text-white/85 font-semibold">+5 XP</strong>
+              </span>
+              <span className="text-text-subtle tabular-nums">Max Level 45</span>
             </div>
           </motion.div>
         </motion.div>
