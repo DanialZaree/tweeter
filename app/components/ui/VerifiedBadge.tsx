@@ -10,7 +10,7 @@ export default function VerifiedBadge({ className = '' }: { className?: string }
       viewBox="0 0 24 24"
       aria-label="Verified account"
       role="img"
-      className={`size-[1em] shrink-0 fill-white text-white inline-flex align-middle -translate-y-[0.125em] ${className}`}
+      className={`size-[1em] shrink-0 fill-white text-white inline-flex align-middle ${className}`}
     >
       <title>Verified account</title>
       <path

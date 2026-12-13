@@ -12,6 +12,11 @@ import Providers from './Providers';
 const myFont = localFont({
   src: '../public/fonts/font.ttf',
   display: 'swap',
+  declarations: [
+    { prop: 'ascent-override', value: '100%' },
+    { prop: 'descent-override', value: '23%' },
+    { prop: 'line-gap-override', value: '0%' },
+  ],
 });
 
 export const viewport: Viewport = {
@@ -86,7 +91,7 @@ export default function RootLayout({
       suppressHydrationWarning
     >
       <body
-        className={`${myFont.className} flex flex-col min-h-full dark root pb-18`}
+        className={`${myFont.className} flex flex-col min-h-full dark root pb-18 lg:pb-6`}
         suppressHydrationWarning
       >
         <Providers>{children}</Providers>

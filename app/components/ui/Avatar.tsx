@@ -43,7 +43,7 @@ export default function Avatar({
   return (
     <div
       onClick={handleClick}
-      className={`relative flex justify-center items-center rounded-full overflow-hidden font-bold text-white shrink-0 w-full h-full ${
+      className={`relative isolate flex justify-center items-center rounded-full overflow-hidden font-bold text-white shrink-0 w-full h-full ${
         expandable && image ? 'cursor-pointer hover:opacity-95' : ''
       } ${image ? 'bg-sky-500' : ''} ${className ?? ''}`}
       style={{
@@ -89,7 +89,7 @@ export default function Avatar({
               backgroundSize: '96px 96px',
             }}
           />
-          <span className="relative z-10 leading-none translate-y-[0.12em] select-none drop-shadow-[0_1px_4px_rgba(0,0,0,0.45)]">
+          <span className="relative z-[1] leading-none select-none drop-shadow-[0_1px_4px_rgba(0,0,0,0.45)]">
             {initial}
           </span>
         </>
