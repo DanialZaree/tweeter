@@ -6,7 +6,7 @@ import prisma from '../prisma';
 import { signIn } from '@/app/auth';
 import { redirect } from 'next/navigation';
 import { AuthError } from 'next-auth';
-import { sendOtpEmail } from '../resend';
+import { sendOtpEmail, sendPasswordResetEmail } from '../resend';
 import { headers } from 'next/headers';
 
 import { z } from 'zod';
@@ -316,4 +316,179 @@ export async function sendRegistrationOtp(data: RegisterData): Promise<AuthActio
   if (existingUser) return { success: false, error: 'username already exists' };
 
   return handleSendOtp(email);
+}
+
+const resetPasswordSchema = z
+  .string()
+  .min(6, 'Password must be at least 6 characters')
+  .max(64, 'Password must be under 64 characters');
+
+export async function requestPasswordReset(userEmail: string): Promise<AuthActionResult> {
+  try {
+    const validEmail = userEmail?.trim().toLowerCase();
+    const validation = z.string().email('Please enter a valid email address').safeParse(validEmail);
+    if (!validation.success) {
+      return { success: false, error: validation.error.issues[0]?.message || 'Invalid email address' };
+    }
+
+    const rateCheck = await checkRateLimit(`reset_otp:${validEmail}`, 3, 60);
+    if (!rateCheck.success) {
+      return {
+        success: false,
+        error: rateCheck.error || 'Too many requests. Please wait a minute and try again.',
+      };
+    }
+
+    const forwardedFor = (await headers()).get('x-forwarded-for');
+    const ip = forwardedFor ? forwardedFor.split(',')[0].trim() : '127.0.0.1';
+    const ipRateCheck = await checkRateLimit(`reset_otp_ip:${ip}`, 5, 60);
+    if (!ipRateCheck.success) {
+      return {
+        success: false,
+        error: 'Too many password reset requests from this IP. Please try again later.',
+      };
+    }
+
+    const user = await prisma.user.findUnique({
+      where: { email: validEmail },
+      select: { id: true },
+    });
+
+    // Always return success even if email doesn't exist to prevent account enumeration
+    if (!user) {
+      return { success: true };
+    }
+
+    const otp = crypto.randomInt(1000, 10000).toString();
+    const identifier = `reset:${validEmail}`;
+    const expires = new Date(Date.now() + 10 * 60 * 1000);
+
+    await prisma.verificationToken.deleteMany({ where: { identifier } });
+    await prisma.verificationToken.create({
+      data: {
+        identifier,
+        token: otp,
+        expires,
+      },
+    });
+
+    const emailRes = await sendPasswordResetEmail(validEmail, otp);
+    if (!emailRes.success) {
+      return { success: false, error: 'Failed to send reset code. Please try again.' };
+    }
+
+    return { success: true };
+  } catch (error) {
+    console.error('Error requesting password reset:', error);
+    return { success: false, error: 'Something went wrong. Please try again.' };
+  }
+}
+
+export async function verifyPasswordResetOtp(
+  userEmail: string,
+  otpCode: string,
+): Promise<AuthActionResult> {
+  try {
+    const validEmail = userEmail?.trim().toLowerCase();
+    const code = otpCode?.trim();
+
+    if (!validEmail || !code || !/^\d{4}$/.test(code)) {
+      return { success: false, error: 'Verification code must be 4 digits' };
+    }
+
+    const rateCheck = await checkRateLimit(`reset_verify:${validEmail}`, 5, 900);
+    if (!rateCheck.success) {
+      return {
+        success: false,
+        error: 'Too many failed attempts. Please request a new code later.',
+      };
+    }
+
+    const identifier = `reset:${validEmail}`;
+    const record = await prisma.verificationToken.findFirst({
+      where: { identifier, token: code },
+    });
+
+    if (!record) {
+      return { success: false, error: 'Invalid verification code' };
+    }
+
+    if (new Date() > record.expires) {
+      await prisma.verificationToken.deleteMany({ where: { identifier } });
+      return { success: false, error: 'Verification code has expired. Please request a new code.' };
+    }
+
+    return { success: true };
+  } catch (error) {
+    console.error('Error verifying password reset OTP:', error);
+    return { success: false, error: 'Failed to verify code. Please try again.' };
+  }
+}
+
+export async function resetPassword(
+  userEmail: string,
+  otpCode: string,
+  newPassword: string,
+): Promise<AuthActionResult> {
+  try {
+    const validEmail = userEmail?.trim().toLowerCase();
+    const code = otpCode?.trim();
+
+    if (!validEmail || !code || !/^\d{4}$/.test(code)) {
+      return { success: false, error: 'Invalid reset session. Please start over.' };
+    }
+
+    const passValidation = resetPasswordSchema.safeParse(newPassword);
+    if (!passValidation.success) {
+      return {
+        success: false,
+        error: passValidation.error.issues[0]?.message || 'Invalid password',
+      };
+    }
+
+    const rateCheck = await checkRateLimit(`reset_submit:${validEmail}`, 5, 900);
+    if (!rateCheck.success) {
+      return {
+        success: false,
+        error: 'Too many attempts. Please try again later.',
+      };
+    }
+
+    const identifier = `reset:${validEmail}`;
+    const record = await prisma.verificationToken.findFirst({
+      where: { identifier, token: code },
+    });
+
+    if (!record || new Date() > record.expires) {
+      await prisma.verificationToken.deleteMany({ where: { identifier } });
+      return {
+        success: false,
+        error: 'Reset code expired or invalid. Please request a new code.',
+      };
+    }
+
+    const user = await prisma.user.findUnique({
+      where: { email: validEmail },
+      select: { id: true },
+    });
+
+    if (!user) {
+      await prisma.verificationToken.deleteMany({ where: { identifier } });
+      return { success: false, error: 'Account not found' };
+    }
+
+    const hashedPassword = await bcrypt.hash(passValidation.data, 10);
+
+    await prisma.user.update({
+      where: { id: user.id },
+      data: { password: hashedPassword },
+    });
+
+    await prisma.verificationToken.deleteMany({ where: { identifier } });
+
+    return { success: true };
+  } catch (error) {
+    console.error('Error resetting password:', error);
+    return { success: false, error: 'Failed to reset password. Please try again.' };
+  }
 }

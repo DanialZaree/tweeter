@@ -1,5 +1,6 @@
 'use client';
 import { useState } from 'react';
+import Link from 'next/link';
 import { Eye, EyeOff } from 'lucide-react';
 import { Field } from '@base-ui/react/field';
 import { useForm } from 'react-hook-form';
@@ -62,7 +63,15 @@ export default function SignIn() {
 
       {/* PASSWORD WITH TOGGLE */}
       <Field.Root className="relative flex flex-col gap-1">
-        <Field.Label>Password</Field.Label>
+        <div className="flex items-center justify-between">
+          <Field.Label>Password</Field.Label>
+          <Link
+            href="/auth/forgot-password"
+            className="text-xs text-[#1d9bf0] hover:underline transition-colors"
+          >
+            Forgot password?
+          </Link>
+        </div>
 
         <div className="relative">
           <Field.Control
