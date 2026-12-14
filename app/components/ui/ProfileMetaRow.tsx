@@ -78,7 +78,7 @@ export default function ProfileMetaRow({
         </span>
       )}
       {formattedJoined && (
-        <span className="inline-flex items-center gap-1.5">
+        <span suppressHydrationWarning className="inline-flex items-center gap-1.5">
           <Calendar className="w-4 h-4 shrink-0" />
           <span>Joined {formattedJoined}</span>
         </span>

@@ -8,7 +8,6 @@ import InfiniteTweetList from '../components/InfiniteTweetList';
 import { getGradientFromName } from '../lib/avatar';
 import Image from 'next/image';
 import Link from 'next/link';
-import { Calendar } from 'lucide-react';
 import { Tabs } from '@base-ui/react/tabs';
 import Follow from '@/app/components/Follow';
 import CoverImage from '../components/ui/CoverImage';
@@ -225,17 +224,6 @@ export default async function UserProfilePage({ params }: UserProfileProps) {
             birthDate={user?.birthDate}
             createdAt={user?.createdAt}
           />
-
-          <div className="flex flex-wrap gap-x-4 gap-y-1 mt-3 text-white/50 sm:text-[13px] text-xs">
-            <span suppressHydrationWarning className="flex items-center gap-1">
-              <Calendar className="w-3.5 h-3.5" />
-              Joined{' '}
-              {new Date(user?.createdAt ?? new Date()).toLocaleDateString('en-US', {
-                month: 'long',
-                year: 'numeric',
-              })}
-            </span>
-          </div>
 
           <div className="mt-4">
             <ProfileStatusCard
